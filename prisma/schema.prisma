@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String  @id @default(uuid())
+  name     String
+  email    String  @unique
+  password String
+  city     String?
+
+  age    Int?
+  gender Gender?
+  photo  String? @db.Text
+  ntrp   Float?
+
+  wins   Int @default(0)
+  losses Int @default(0)
+
+  role Role @default(PLAYER)
+
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @default(now()) @updatedAt
+  
+  registrations TournamentRegistration[]
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum Role {
+  ADMIN
+  PLAYER
+}
+
+model Tournament {
+  id         String     @id @default(uuid())
+  title      String
+  date       DateTime
+  location   String
+  format     Format
+  genderType GenderType
+  maxPlayers Int
+  entryFee   Float
+  prizePool  Float
+
+  createdAt DateTime         @default(now())
+  status    TournamentStatus @default(DRAFT)
+
+  
+  registrations TournamentRegistration[]
+}
+
+
+
+enum Format {
+  SINGLE
+  DOUBLE
+}
+
+enum GenderType {
+  MALE
+  FEMALE
+  MIX
+}
+
+enum TournamentStatus {
+  DRAFT
+  OPEN
+  CLOSED
+  IN_PROGRESS
+  FINISHED
+}
+
+model TournamentRegistration {
+  id           String   @id @default(cuid())
+  tournamentId String
+  userId       String
+  createdAt    DateTime @default(now())
+
+  paymentStatus      PaymentStatus @default(NOT_PAID)
+  paymentConfirmedAt DateTime?
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id])
+  user       User       @relation(fields: [userId], references: [id])
+
+  @@unique([tournamentId, userId])
+}
+
+enum PaymentStatus {
+  NOT_PAID
+  PENDING
+  CONFIRMED
+  REJECTED
+}
